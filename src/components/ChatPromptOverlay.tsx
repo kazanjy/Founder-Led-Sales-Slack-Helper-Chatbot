@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useCmdEnterToSubmit } from "./useCmdEnterToSubmit";
 
 /**
@@ -38,6 +39,9 @@ export default function ChatPromptOverlay({
 }: ChatPromptOverlayProps) {
   const [prompt, setPrompt] = useState("");
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  // Portals need a DOM; render nothing on the server pass.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (open) {
@@ -59,10 +63,30 @@ export default function ChatPromptOverlay({
   // textarea where some people expect the modifier.
   useCmdEnterToSubmit(submit, open && !!prompt.trim() && !busy);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] px-4">
+  /**
+   * Rendered into document.body, not where it sits in the tree.
+   *
+   * Two things go wrong when this renders in place. Several of the
+   * buttons that open it are wrapped in an ActionHint, whose markup is
+   * `<span class="relative group">{children}<span tooltip/></span>` —
+   * so the tooltip is a LATER sibling of this overlay at the same
+   * z-50, and a tie on z-index is settled by DOM order. The hint drew
+   * on top of the modal.
+   *
+   * And because the overlay was a descendant of that `group`, moving
+   * the pointer onto its backdrop still counted as hovering the group,
+   * so the tooltip never dismissed — it sat over the modal for as long
+   * as the modal was open.
+   *
+   * Portalling fixes both at once: body-level, so nothing in the
+   * trigger's subtree can paint over it, and outside the group, so the
+   * hover that summoned the hint ends the moment the backdrop appears
+   * under the cursor.
+   */
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] px-4">
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={busy ? undefined : onClose}
@@ -133,6 +157,7 @@ export default function ChatPromptOverlay({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
