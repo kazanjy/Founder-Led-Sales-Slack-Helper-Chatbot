@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { latestGoalsByDefinition } from "@/lib/coaching/metric-goals";
 import { countsTowardMetrics, isSessionKind } from "@/lib/coaching/session-kind";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSessionTitle } from "@/lib/openai";
@@ -174,6 +175,11 @@ export async function PUT(
       const have = new Set(existingEntries.map((e) => e.metricDefinitionId));
       const missing = allMetrics.filter((m) => !have.has(m.id));
       if (missing.length > 0) {
+        // Same carry-forward as the create route: a metric added
+        // part-way through should still arrive with the standing goal.
+        const goals = await latestGoalsByDefinition(existing.userId, {
+          excludeSessionId: id,
+        });
         await prisma.coachingMetricEntry.createMany({
           data: missing.map((m) => ({
             userId: existing.userId,
@@ -181,6 +187,7 @@ export async function PUT(
             sessionId: id,
             currentValue: 0,
             addedSinceLastSession: 0,
+            goalValue: goals[m.id] ?? null,
           })),
         });
       }

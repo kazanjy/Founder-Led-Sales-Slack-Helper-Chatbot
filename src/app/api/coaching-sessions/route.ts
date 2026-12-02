@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { latestGoalsByDefinition } from "@/lib/coaching/metric-goals";
 import { countsTowardMetrics, isSessionKind } from "@/lib/coaching/session-kind";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSessionTitle } from "@/lib/openai";
@@ -175,6 +176,12 @@ export async function POST(request: NextRequest) {
       const newMetrics = allMetrics.filter((m) => !existingDefIds.has(m.id));
 
       if (newMetrics.length > 0) {
+        // Goals carry forward; the seeded value does not. A founder
+        // who set a target last session should open this one with the
+        // bar already in place and only the number left to fill in.
+        const goals = await latestGoalsByDefinition(user.id, {
+          excludeSessionId: session.id,
+        });
         await prisma.coachingMetricEntry.createMany({
           data: newMetrics.map((m) => ({
             userId: user.id,
@@ -182,6 +189,7 @@ export async function POST(request: NextRequest) {
             sessionId: session.id,
             currentValue: 0,
             addedSinceLastSession: 0,
+            goalValue: goals[m.id] ?? null,
           })),
         });
       }
