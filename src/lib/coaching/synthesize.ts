@@ -131,7 +131,10 @@ export async function buildSessionContext(
   if (session.metricEntries.length > 0) {
     ctx += `### Metrics captured this session\n\n`;
     for (const m of session.metricEntries) {
-      ctx += `- **${m.metricDefinition.name}:** ${m.currentValue}\n`;
+      // Goal included so the synthesis can say whether the number
+      // cleared the bar, instead of reporting it without a yardstick.
+      const goal = m.goalValue != null ? ` (goal: ${m.goalValue})` : "";
+      ctx += `- **${m.metricDefinition.name}:** ${m.currentValue}${goal}\n`;
     }
     ctx += `\n`;
   }

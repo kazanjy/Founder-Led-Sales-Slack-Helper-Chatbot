@@ -1832,6 +1832,16 @@ model CoachingMetricEntry {
   currentValue          Float // Total value at this point
   addedSinceLastSession Float @default(0) // Auto-calculated delta
 
+  /// What the founder was aiming at for this metric, as of this
+  /// session. Recorded per session alongside the value rather than on
+  /// the definition, so the history shows what the target WAS at the
+  /// time — a goal that was raised in March shouldn't rewrite whether
+  /// February was a hit.
+  /// Null means no goal set. Carried forward from the previous
+  /// session's entry when a new entry is created, so a goal stands
+  /// until it's changed.
+  goalValue Float?
+
   createdAt DateTime @default(now())
 
   @@index([sessionId])

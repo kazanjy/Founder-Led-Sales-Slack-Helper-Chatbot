@@ -549,6 +549,7 @@ const getLatestSalesMetrics: ToolEntry = {
           take: 2,
           select: {
             currentValue: true,
+            goalValue: true,
             session: { select: { sessionDate: true } },
           },
         });
@@ -559,6 +560,10 @@ const getLatestSalesMetrics: ToolEntry = {
           definition: d.definition,
           format: d.format,
           latestValue: latest?.currentValue ?? null,
+          // What the founder was aiming at as of that session, so the
+          // agent can answer "am I on track?" rather than only "what
+          // is the number?".
+          latestGoal: latest?.goalValue ?? null,
           latestSessionDate: latest?.session.sessionDate.toISOString() || null,
           priorValue: prior?.currentValue ?? null,
           priorSessionDate: prior?.session.sessionDate.toISOString() || null,
@@ -966,7 +971,7 @@ const getFullCoachingHistory: ToolEntry = {
             { session: { createdAt: "desc" } },
           ],
           take: 2,
-          select: { currentValue: true, session: { select: { sessionDate: true } } },
+          select: { currentValue: true, goalValue: true, session: { select: { sessionDate: true } } },
         });
         const latest = recent[0];
         const prior = recent[1];
@@ -974,6 +979,7 @@ const getFullCoachingHistory: ToolEntry = {
           name: d.name,
           format: d.format,
           latestValue: latest?.currentValue ?? null,
+          latestGoal: latest?.goalValue ?? null,
           latestSessionDate: latest?.session.sessionDate.toISOString() || null,
           priorValue: prior?.currentValue ?? null,
           delta:

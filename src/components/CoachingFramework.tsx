@@ -239,6 +239,8 @@ interface MetricEntry {
   currentValue: number;
   addedSinceLastSession: number;
   previousValue: number | null;
+  /** What this metric was aiming at as of this session. Null = unset. */
+  goalValue?: number | null;
   history: MetricHistoryEntry[];
   metricDefinition: {
     id: string;
@@ -821,6 +823,11 @@ export default function CoachingFramework({ sessionId, sessionStatus, sessionKin
   const [editingDescTask, setEditingDescTask] = useState<string | null>(null);
   const [focusedMetric, setFocusedMetric] = useState<string | null>(null);
   const [metricInputValue, setMetricInputValue] = useState("");
+  // The goal gets its own focus/draft state rather than sharing the
+  // value's — otherwise tabbing between the two fields on one tile
+  // writes whichever number was last typed into both.
+  const [focusedGoal, setFocusedGoal] = useState<string | null>(null);
+  const [goalInputValue, setGoalInputValue] = useState("");
   const [editingDescriptions, setEditingDescriptions] = useState<Record<string, string>>({});
   const [hideCompletedGlobal, setHideCompletedGlobal] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -2191,6 +2198,33 @@ export default function CoachingFramework({ sessionId, sessionStatus, sessionKin
     });
   };
 
+  /**
+   * Save a metric's goal for this session.
+   *
+   * Sends ONLY goalValue. The endpoint updates just the fields it
+   * receives, so this can't clobber a value the founder typed a
+   * moment ago. null clears the goal.
+   */
+  const updateMetricGoal = async (metricDefId: string, goal: number | null) => {
+    await fetch(`/api/coaching/metrics/${metricDefId}/entries`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, goalValue: goal }),
+    });
+  };
+
+  const commitMetricGoal = (entry: MetricEntry) => {
+    const raw = goalInputValue.trim();
+    // Empty clears it — that's how you remove a goal you no longer want.
+    const goal = raw === "" ? null : parseFloat(raw);
+    const next = goal !== null && Number.isFinite(goal) ? goal : null;
+    setMetricEntries((prev) =>
+      prev.map((me) => (me.id === entry.id ? { ...me, goalValue: next } : me))
+    );
+    updateMetricGoal(entry.metricDefinition.id, next);
+    setFocusedGoal(null);
+  };
+
   const addMetricDefinition = async () => {
     if (!newMetricName.trim()) return;
     const name = newMetricName.trim();
@@ -3475,6 +3509,60 @@ export default function CoachingFramework({ sessionId, sessionStatus, sessionKin
                   {formatMetricDelta(entry.addedSinceLastSession, entry.metricDefinition.format)} since last
                 </div>
               )}
+              {/* Goal. Recorded per session alongside the value, so the
+                  tile also says whether this session cleared it. Hidden
+                  entirely for read-only viewers with no goal set, so an
+                  unused feature doesn't clutter every tile. */}
+              {canEditMetricValues ? (
+                focusedGoal === entry.id ? (
+                  <div className="mt-1 flex items-center gap-1">
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400 shrink-0">Goal:</span>
+                    <input
+                      type="number"
+                      value={goalInputValue}
+                      onChange={(e) => setGoalInputValue(e.target.value)}
+                      onBlur={() => commitMetricGoal(entry)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                        if (e.key === "Escape") setFocusedGoal(null);
+                      }}
+                      placeholder="none"
+                      autoFocus
+                      className="w-full min-w-0 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5 focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setGoalInputValue(entry.goalValue != null ? String(entry.goalValue) : "");
+                      setFocusedGoal(entry.id);
+                    }}
+                    className="mt-1 w-full text-[10px] text-left text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-300 cursor-text"
+                  >
+                    {entry.goalValue != null ? (
+                      <>
+                        Goal: {formatMetricValue(entry.goalValue, entry.metricDefinition.format)}
+                        {entry.currentValue >= entry.goalValue ? (
+                          <span className="ml-1 font-medium text-green-600">✓</span>
+                        ) : (
+                          <span className="ml-1 text-gray-400">
+                            {formatMetricValue(entry.goalValue - entry.currentValue, entry.metricDefinition.format)} to go
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-gray-300 dark:text-gray-600">+ Goal</span>
+                    )}
+                  </button>
+                )
+              ) : entry.goalValue != null ? (
+                <div className="mt-1 text-[10px] text-gray-500 dark:text-gray-400">
+                  Goal: {formatMetricValue(entry.goalValue, entry.metricDefinition.format)}
+                  {entry.currentValue >= entry.goalValue && (
+                    <span className="ml-1 font-medium text-green-600">✓</span>
+                  )}
+                </div>
+              ) : null}
             </div>
             );
           })}

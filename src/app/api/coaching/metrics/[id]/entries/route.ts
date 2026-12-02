@@ -41,7 +41,19 @@ export async function POST(
     }
 
     const body = await request.json();
-    const { sessionId, currentValue } = body;
+    const { sessionId, currentValue, goalValue } = body;
+
+    // The value and the goal are edited independently, so each save
+    // sends only the field it touched. Writing both every time would
+    // let a value edit silently erase a goal set a moment earlier.
+    const valueProvided = currentValue !== undefined;
+    const goalProvided = goalValue !== undefined;
+    // An explicit null clears the goal; undefined leaves it alone.
+    const normalizedGoal =
+      goalValue === null || goalValue === "" ? null : Number(goalValue);
+    if (goalProvided && normalizedGoal !== null && !Number.isFinite(normalizedGoal)) {
+      return NextResponse.json({ error: "goalValue must be a number" }, { status: 400 });
+    }
 
     // Check if an entry already exists for this metric + session
     const existingEntry = await prisma.coachingMetricEntry.findFirst({
@@ -84,8 +96,12 @@ export async function POST(
         })
       : null;
 
+    const resolvedValue = valueProvided
+      ? currentValue
+      : existingEntry?.currentValue ?? 0;
+
     const addedSinceLastSession = previousEntry
-      ? currentValue - previousEntry.currentValue
+      ? resolvedValue - previousEntry.currentValue
       : 0;
 
     let entry;
@@ -93,7 +109,10 @@ export async function POST(
       // Update existing entry instead of creating a duplicate
       entry = await prisma.coachingMetricEntry.update({
         where: { id: existingEntry.id },
-        data: { currentValue, addedSinceLastSession },
+        data: {
+          ...(valueProvided ? { currentValue, addedSinceLastSession } : {}),
+          ...(goalProvided ? { goalValue: normalizedGoal } : {}),
+        },
       });
     } else {
       entry = await prisma.coachingMetricEntry.create({
@@ -101,8 +120,13 @@ export async function POST(
           userId: user.id,
           metricDefinitionId: id,
           sessionId,
-          currentValue,
+          currentValue: resolvedValue,
           addedSinceLastSession,
+          // A goal stands until it's changed: a new session inherits
+          // the last one's target so the founder isn't retyping it
+          // every fortnight. Still stored per session, so changing it
+          // later never rewrites what past sessions were aiming at.
+          goalValue: goalProvided ? normalizedGoal : previousEntry?.goalValue ?? null,
         },
       });
     }
