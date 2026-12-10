@@ -3,6 +3,8 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import ExportDocumentButton from "@/components/ExportDocumentButton";
+import { buildObjectionLibraryMarkdown } from "@/lib/playbook-export";
 import SalesNavBar from "@/components/SalesNavBar";
 import { useConfirmModal } from "@/components/useConfirmModal";
 import { useCmdEnterToSubmit } from "@/components/useCmdEnterToSubmit";
@@ -735,6 +737,17 @@ function ObjectionLibraryContent() {
                 </svg>
                 Add Objection
               </button>
+              <ExportDocumentButton
+                markdown={buildObjectionLibraryMarkdown(
+                  "Objection Library",
+                  entries,
+                  entries.length > 0 ? entries[0].updatedAt : null
+                )}
+                title="Objection Library"
+                assetName="Objection Library"
+                filenameFallback="objection-library"
+                hint="Download the objection library as Markdown or PDF"
+              />
               <Link
                 href="/objection-library/history"
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2"

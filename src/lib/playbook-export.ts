@@ -13,6 +13,7 @@
  */
 
 import { buildExportMarkdown, type ExportAnswersByCategory } from "./export-markdown";
+import { OBJECTION_CATEGORIES, CATEGORY_KEYS } from "./objection-library/categories";
 
 // ── Ideal Customer Profile ────────────────────────────────────────
 
@@ -188,6 +189,87 @@ export function buildAssetLibraryMarkdown(
       if (a.description?.trim()) lines.push(`  - ${a.description.trim()}`);
     }
     lines.push("");
+  }
+
+  return buildExportMarkdown({
+    title,
+    dateLabel,
+    sections: [{ body: lines.join("\n") }],
+  });
+}
+
+// ── Objection Library ─────────────────────────────────────────────
+
+export interface ObjectionExportRow {
+  objection: string;
+  category: string;
+  handle: string;
+  notes?: string | null;
+  orgPersona?: string | null;
+  humanPersona?: string | null;
+  sortOrder?: number;
+}
+
+/**
+ * The objection library as a handoff document.
+ *
+ * Grouped by category in the canonical CATEGORY_KEYS order rather than
+ * first-seen order, so two exports of the same library read the same
+ * way and a rep learning it meets the categories in the order the app
+ * presents them. Categories with no entries are skipped rather than
+ * printed empty.
+ *
+ * The persona is printed per entry only when the library holds more
+ * than one, since repeating a single persona on every objection is
+ * noise in a document meant to be read start to finish.
+ */
+export function buildObjectionLibraryMarkdown(
+  title: string,
+  entries: ObjectionExportRow[],
+  dateLabel?: string | null
+): string {
+  const personas = new Set(
+    entries.map((e) => `${e.orgPersona || ""}|${e.humanPersona || ""}`.trim())
+  );
+  const showPersona = personas.size > 1;
+
+  const byCategory = new Map<string, ObjectionExportRow[]>();
+  for (const e of entries) {
+    const list = byCategory.get(e.category) || [];
+    list.push(e);
+    byCategory.set(e.category, list);
+  }
+
+  const lines: string[] = [];
+  // Known categories in their canonical order, then anything whose key
+  // the category map doesn't recognise — an unknown category should
+  // still export rather than vanish from the document.
+  const ordered = [
+    ...CATEGORY_KEYS.filter((k) => byCategory.has(k)),
+    ...[...byCategory.keys()].filter((k) => !CATEGORY_KEYS.includes(k)),
+  ];
+
+  for (const key of ordered) {
+    const rows = (byCategory.get(key) || []).slice().sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+    );
+    if (rows.length === 0) continue;
+    const info = OBJECTION_CATEGORIES[key];
+    lines.push(`## ${info?.label || key}`);
+    if (info?.description) lines.push("", `_${info.description}_`);
+    lines.push("");
+
+    for (const e of rows) {
+      lines.push(`### "${e.objection.trim()}"`, "");
+      if (showPersona && (e.orgPersona || e.humanPersona)) {
+        lines.push(
+          `**Persona:** ${[e.orgPersona, e.humanPersona].filter(Boolean).join(" — ")}`,
+          ""
+        );
+      }
+      lines.push("**Handle:**", "", e.handle.trim(), "");
+      if (e.notes?.trim()) lines.push("**Notes:**", "", e.notes.trim(), "");
+    }
   }
 
   return buildExportMarkdown({
