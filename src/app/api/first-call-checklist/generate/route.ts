@@ -180,7 +180,7 @@ export async function POST() {
 - Universal success criteria: identify pains, confirm decision process, qualify volume, secure next step
 
 ### 2. Rapport & Introduction (<5 min)
-- Persona-specific icebreakers (reference their published work, not generic LinkedIn talk)
+- Human icebreakers sourced from pre-call research — a shared school, a mutual connection, their city, something personal and unexpected in their background. Not their published work, not company news; those are business and belong in Discovery.
 - Intro scripts with DIFFERENT credibility framing per persona (Research vs AI)
 - Agenda set: "Learn about your process, show validation results if fit, discuss verification project. If not a fit, give you back your time."
 - "Is there something specific you wanted to discuss today?"
@@ -202,9 +202,15 @@ export async function POST() {
 
 1. **Persona Reference Library** — Org personas table (3-4 types) + Individual personas table (4-5 roles) with columns: Role, Motivation, Pains, Objections, Emotional Driver. Optional: Background modifiers.
 
-2. **Pre-Call Planning Process** — Research steps, persona selection template (fill-in), internal call objectives (persona-specific + universal).
+2. **Pre-Call Planning Process** — Research steps, persona selection template (fill-in), internal call objectives (persona-specific + universal). The research steps must include looking for personal connection points for the rapport opener — school, hometown, mutual connections, prior employers, anything human — and not only commercial qualification signals.
 
-3. **Rapport & Introduction** — Icebreaker strategies, intro script with credibility framing, agenda set language. All specific to THIS product.
+3. **Rapport & Introduction** — Icebreaker strategies, intro script with credibility framing, agenda set language. The intro and agenda are specific to THIS product; the rapport opener is NOT.
+
+   Rapport means putting a human being at ease before business starts. The opener must be a genuine human connection, not a business question in a friendly voice. Draw on things like: a shared alma mater, a mutual connection or former colleague, where they live or a place you both know, a recent game their team played, military or volunteer service, a hobby or side project, an unusual turn in their LinkedIn background (a career switch, a stint abroad, an unexpected first job), or anything else a person would actually bring up with someone they'd just met and liked.
+
+   Do NOT treat the following as rapport, because they are business conversation wearing a smile: their published work or company announcements, funding rounds, hiring plans, their tech stack, their company's growth, industry news, or anything that sets up the pitch. Those belong in Discovery, not here.
+
+   Give concrete rapport openers built from what a rep can actually find before the call, and say where each one comes from (their LinkedIn profile, a mutual connection, their location). Include guidance on reading the room: how to tell when someone wants to skip the small talk and get to it, and how to move on gracefully when they do. Keep it short — this is a few moments of being a person, not a stalling tactic.
 
 4. **Discovery Section** — 5-8 must-ask questions with "why we ask this", persona-specific variants, follow-up prompts, signals of pain. Include disqualification criteria and graceful exit script.
 
