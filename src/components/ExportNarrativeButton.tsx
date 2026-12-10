@@ -51,6 +51,7 @@ export default function ExportNarrativeButton({ version, answersByCategory }: Pr
     <ExportDocumentButton
       markdown={markdown}
       title={title}
+      assetName="Sales Narrative"
       filenameFallback="sales-narrative"
       hint="Download the narrative as Markdown or PDF"
     />

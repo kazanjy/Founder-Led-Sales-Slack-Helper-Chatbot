@@ -802,6 +802,7 @@ function FirstCallChecklistContent() {
                       version.updatedAt || version.createdAt
                     )}
                     title={version.title || "First Call Checklist"}
+                    assetName="First Call Checklist"
                     filenameFallback="first-call-checklist"
                     hint="Download the checklist as Markdown or PDF"
                   />

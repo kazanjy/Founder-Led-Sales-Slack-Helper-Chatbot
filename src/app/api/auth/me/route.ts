@@ -32,12 +32,16 @@ export async function GET() {
 
   // Get account domain for internal filtering
   let accountDomain: string | null = null;
+  // The company/team name, used to prefix export filenames so a
+  // downloaded playbook says whose it is once it leaves the app.
+  let accountName: string | null = null;
   if (user.accountId) {
     const account = await prisma.account.findUnique({
       where: { id: user.accountId },
-      select: { emailDomain: true },
+      select: { emailDomain: true, name: true },
     });
     accountDomain = account?.emailDomain || null;
+    accountName = account?.name || null;
   }
 
   // Calendar connection status — true only if we have BOTH a usable
@@ -78,6 +82,7 @@ export async function GET() {
       missingEmail: !user.email && !user.slackEmail,
       isImpersonating: user.isImpersonating,
       accountDomain,
+      accountName,
       googleCalendarConnected,
       hasSlackDm: !!user.slackUserId && !!user.workspaceId,
       preferredResearchSlackChannelId: slackPrefRow?.preferredResearchSlackChannelId || null,

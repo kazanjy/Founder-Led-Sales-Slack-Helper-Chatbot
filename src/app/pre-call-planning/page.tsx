@@ -643,6 +643,7 @@ function PreCallPlanningContent() {
                       version.createdAt
                     )}
                     title={version.title || "Pre-Call Checklist"}
+                    assetName="Pre-Call Checklist"
                     filenameFallback="pre-call-checklist"
                     hint="Download the checklist as Markdown or PDF"
                   />

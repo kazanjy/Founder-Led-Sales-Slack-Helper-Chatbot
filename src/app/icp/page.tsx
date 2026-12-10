@@ -772,6 +772,7 @@ function IcpContent() {
                           version.updatedAt || version.createdAt
                         )}
                         title={version.title || "Ideal Customer Profile"}
+                        assetName="Ideal Customer Profile"
                         filenameFallback="ideal-customer-profile"
                         hint="Download the ICP as Markdown or PDF"
                       />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { exportMarkdownAsPdf } from "@/lib/export-pdf";
+import { getExportCompany, withCompanySlug } from "@/lib/export-filename";
 
 /**
  * Markdown / PDF export dropdown, for any generated document.
@@ -22,8 +23,22 @@ import { exportMarkdownAsPdf } from "@/lib/export-pdf";
 export interface ExportDocumentButtonProps {
   /** Finished markdown. The caller decides what belongs in the document. */
   markdown: string;
-  /** Document title — used for the PDF header and the filename. */
+  /** Document title — the version's own name, used for the PDF header. */
   title: string;
+  /**
+   * What KIND of document this is: "Discovery Questions", "First Call
+   * Checklist", "AE Hiring Profile".
+   *
+   * This, not the title, is what names the file. A version's title is
+   * whatever the generator produced for that run — often the product
+   * and market rather than the asset — so filenames built from it did
+   * not say what the document actually was. Exports are now
+   * "<Company> - <Asset>", which is predictable and sorts together in
+   * a Downloads folder.
+   *
+   * Falls back to the title when a caller hasn't been given one.
+   */
+  assetName?: string;
   /** Fallback filename stem when the title is empty. */
   filenameFallback?: string;
   /** Tooltip on the trigger. */
@@ -44,6 +59,7 @@ function safeFilename(title: string, fallback: string): string {
 export default function ExportDocumentButton({
   markdown,
   title,
+  assetName,
   filenameFallback = "document",
   hint = "Download as Markdown or PDF",
   className = "",
@@ -60,22 +76,33 @@ export default function ExportDocumentButton({
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
-  const downloadMarkdown = () => {
+  // Both handlers resolve the company first so the file says whose it
+  // is once it is out of the app. The lookup is cached per tab, so only
+  // the first export in a session waits on anything.
+  const downloadMarkdown = async () => {
+    const company = await getExportCompany();
+    const stem = withCompanySlug(
+      company,
+      safeFilename(assetName || title, filenameFallback)
+    );
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${safeFilename(title, filenameFallback)}.md`;
+    a.download = `${stem}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
-  const downloadPdf = () => {
+  const downloadPdf = async () => {
+    const company = await getExportCompany();
     // Falls back to the markdown file rather than failing silently when
     // the print path can't run at all.
-    if (!exportMarkdownAsPdf(markdown, { title })) downloadMarkdown();
+    if (!exportMarkdownAsPdf(markdown, { title: assetName || title, company })) {
+      await downloadMarkdown();
+    }
   };
 
   if (!markdown.trim()) return null;
@@ -109,7 +136,7 @@ export default function ExportDocumentButton({
         <div className="absolute right-0 top-full mt-2 z-30 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden">
           <button
             onClick={() => {
-              downloadMarkdown();
+              void downloadMarkdown();
               setOpen(false);
             }}
             className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
@@ -119,7 +146,7 @@ export default function ExportDocumentButton({
           </button>
           <button
             onClick={() => {
-              downloadPdf();
+              void downloadPdf();
               setOpen(false);
             }}
             className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 border-t border-gray-100 dark:border-gray-700"

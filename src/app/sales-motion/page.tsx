@@ -666,6 +666,7 @@ function SalesMotionContent() {
                       collection.updatedAt || collection.createdAt
                     )}
                     title={collection.title || "Sales Motion"}
+                    assetName="Sales Motion"
                     filenameFallback="sales-motion"
                     hint="Download the motion, playbooks and source calls as Markdown or PDF"
                   />

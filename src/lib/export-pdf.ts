@@ -1,4 +1,5 @@
 import { markdownToHtml } from "./clipboard";
+import { withCompanyTitle } from "./export-filename";
 import { MIKEY_MARK_DATA_URI } from "./mikey-mark";
 
 /**
@@ -168,6 +169,13 @@ export interface ExportPdfOptions {
    * cannot be clicked.
    */
   sourceUrl?: string;
+  /**
+   * Company name to prepend to the filename ("Acme Corp - ICP
+   * Definition"). Applied here rather than by callers so it also
+   * covers the title DERIVED from the content, which is what the
+   * per-message chat export uses.
+   */
+  company?: string | null;
 }
 
 /**
@@ -184,7 +192,11 @@ export function exportMarkdownAsPdf(
   if (!content) return false;
 
   try {
-    const title = safeFilename(options.title || deriveTitle(content)) || "Mikey response";
+    const title =
+      withCompanyTitle(
+        options.company ?? null,
+        safeFilename(options.title || deriveTitle(content)) || "Mikey response"
+      ) || "Mikey response";
     const dateLabel = new Date().toLocaleDateString(undefined, {
       year: "numeric",
       month: "long",

@@ -898,6 +898,7 @@ function DiscoveryQuestionsContent() {
                       version.createdAt
                     )}
                     title={version.title || "Discovery Questions"}
+                    assetName="Discovery Questions"
                     filenameFallback="discovery-questions"
                     hint="Download the questions as Markdown or PDF"
                   />

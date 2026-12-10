@@ -643,6 +643,7 @@ export default function SalesAssetLibraryPage() {
               <ExportDocumentButton
                 markdown={buildAssetLibraryMarkdown("Sales Asset Library", assets)}
                 title="Sales Asset Library"
+                assetName="Sales Asset Library"
                 filenameFallback="sales-asset-library"
                 hint="Download the asset list as Markdown or PDF"
               />

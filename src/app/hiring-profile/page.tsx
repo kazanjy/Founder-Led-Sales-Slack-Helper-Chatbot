@@ -581,6 +581,7 @@ function HiringProfileContent() {
                       answersByCategory: answersByCategory,
                     })}
                     title={version.title || ROLE_META[roleType].profileTitle}
+                    assetName={ROLE_META[roleType].profileTitle}
                     filenameFallback={`${roleType.toLowerCase()}-hiring-profile`}
                     hint={`Download the ${ROLE_META[roleType].short} profile as Markdown or PDF`}
                   />

@@ -19,6 +19,7 @@ import IntegrationsRow from "@/components/IntegrationsRow";
 import { VoiceRecordingInput } from "@/components/VoiceRecordingInput";
 import { copyMarkdownAsRichText, copyMessagesAsRichText } from "@/lib/clipboard";
 import { exportMarkdownAsPdf } from "@/lib/export-pdf";
+import { getExportCompany, withCompanyTitle } from "@/lib/export-filename";
 import { AttachmentPicker, AttachmentChips, AttachmentChipsReadOnly } from "@/components/AttachmentPicker";
 import { FileAttachmentButton as ImageAttachmentButton, FilePreviewChips as ImagePreviewChips, ImageChipsReadOnly, isPDFFile, isCSVFile, isDocxFile, isSupportedFile, type AttachedFile } from "@/components/ImageAttachment";
 import Papa from "papaparse";
@@ -1167,13 +1168,18 @@ export default function ChatPage() {
     return md;
   };
 
-  const handleExportMarkdown = () => {
+  const handleExportMarkdown = async () => {
     const md = buildMarkdownExport();
+    const company = await getExportCompany();
+    const stem = withCompanyTitle(
+      company,
+      getChatTitle().replace(/[/\\?%*:|"<>]/g, "-")
+    );
     const blob = new Blob([md], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${getChatTitle().replace(/[/\\?%*:|"<>]/g, "-")}.md`;
+    a.download = `${stem}.md`;
     a.click();
     URL.revokeObjectURL(url);
     setShowExportMenu(false);
@@ -5067,8 +5073,9 @@ export default function ChatPage() {
                         </div>
                         <div className="relative group/btn">
                           <button
-                            onClick={() => {
+                            onClick={async () => {
                               const ok = exportMarkdownAsPdf(msg.content, {
+                                company: await getExportCompany(),
                                 subtitle:
                                   conversations.find((c) => c.id === selectedConversation)?.title ||
                                   undefined,
