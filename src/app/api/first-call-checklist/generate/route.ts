@@ -150,7 +150,7 @@ export async function POST() {
 - Internal call objectives: Do they have our problem? Right person? Quick process or just fishing?
 
 ### 2. Rapport & Introduction (3 min)
-- Icebreaker: "Where are you calling in from?"
+- Icebreaker from research, never a question whose answer is already on their profile: "You spent six years at [prior company] before this — what pulled you over?"
 - Intro with credibility: "[Product] is [one-line positioning]. We help [target] do [outcome]. Over [timeframe] we've built [social proof metrics]."
 - Agenda set: "Good goal for us today is to figure out if [Product] is a good fit. If yes, we'll discuss next steps. Sound okay?"
 
@@ -209,6 +209,8 @@ export async function POST() {
    Rapport means putting a human being at ease before business starts. The opener must be a genuine human connection, not a business question in a friendly voice. Draw on things like: a shared alma mater, a mutual connection or former colleague, where they live or a place you both know, a recent game their team played, military or volunteer service, a hobby or side project, an unusual turn in their LinkedIn background (a career switch, a stint abroad, an unexpected first job), or anything else a person would actually bring up with someone they'd just met and liked.
 
    Do NOT treat the following as rapport, because they are business conversation wearing a smile: their published work or company announcements, funding rounds, hiring plans, their tech stack, their company's growth, industry news, or anything that sets up the pitch. Those belong in Discovery, not here.
+
+   NEVER open with a question whose answer the rep could have looked up — "Where are you calling in from?", "How long have you been at [company]?", "What's your role there?". These are on the person's profile, so asking announces that nobody bothered to read it, which is the opposite of rapport. Use the research instead: make the specific observation and let THEM expand on it. "You were at [prior company] for six years before this — what pulled you over?" works where "where are you based?" does not, because it could only be asked by someone who looked.
 
    Give concrete rapport openers built from what a rep can actually find before the call, and say where each one comes from (their LinkedIn profile, a mutual connection, their location). Include guidance on reading the room: how to tell when someone wants to skip the small talk and get to it, and how to move on gracefully when they do. Keep it short — this is a few moments of being a person, not a stalling tactic.
 
