@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import ExportDocumentButton from "@/components/ExportDocumentButton";
+import { buildPlainMarkdown } from "@/lib/playbook-export";
 import remarkGfm from "remark-gfm";
 import dynamic from "next/dynamic";
 import { copyMarkdownAsRichText } from "@/lib/clipboard";
@@ -659,6 +661,16 @@ function ColdCallScriptContent() {
                       </>
                     )}
                   </button>
+                  <ExportDocumentButton
+                    markdown={buildPlainMarkdown(
+                      `Call Script: ${version.orgPersona} — ${version.humanPersona}`,
+                      currentContent,
+                      version.updatedAt || version.createdAt
+                    )}
+                    title={`Call Script: ${version.orgPersona} — ${version.humanPersona}`}
+                    assetName={`${scriptTypeLabel(version.scriptType)} Script`}
+                    filenameFallback="call-script"
+                  />
                   <ShareDocumentButton
                     documentType="coldCallScript"
                     documentId={version.id}

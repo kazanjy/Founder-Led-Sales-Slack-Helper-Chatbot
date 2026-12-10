@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import ExportDocumentButton from "@/components/ExportDocumentButton";
+import { buildPlainMarkdown } from "@/lib/playbook-export";
 import remarkGfm from "remark-gfm";
 import dynamic from "next/dynamic";
 import { copyMarkdownAsRichText } from "@/lib/clipboard";
@@ -708,6 +710,16 @@ function EmailSequenceContent() {
                       </>
                     )}
                   </button>
+                  <ExportDocumentButton
+                    markdown={buildPlainMarkdown(
+                      `Email Sequence: ${version.orgPersona} — ${version.humanPersona}`,
+                      currentContent,
+                      version.updatedAt || version.createdAt
+                    )}
+                    title={`Email Sequence: ${version.orgPersona} — ${version.humanPersona}`}
+                    assetName={"Email Sequence"}
+                    filenameFallback="email-sequence"
+                  />
                   <ShareDocumentButton
                     documentType="emailSequence"
                     documentId={version.id}
