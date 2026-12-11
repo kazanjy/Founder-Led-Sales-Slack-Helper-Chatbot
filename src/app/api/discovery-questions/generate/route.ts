@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
+import { openai } from "@/lib/openai";
 import { extractProductName } from "@/lib/extract-product-name";
-import { CHATBASE_MESSAGE_LIMIT, splitIntoChunks, buildChunkedHistory } from "@/lib/chatbase/chunking";
 
-// Allow up to 120s for Chatbase AI generation
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 // POST - Generate discovery questions from the latest sales narrative
 export async function POST() {
@@ -124,25 +122,32 @@ For each category: 4-6 open-ended questions with follow-up probes. Conversationa
     const contextSection = `## SALES NARRATIVE:\n\n${latestNarrative.narrative}${icpSection ? `\n\n## IDEAL CUSTOMER PROFILE:\n\n${icpSection}` : ""}`;
     const fullPrompt = `${instructionPrompt}\n\n${contextSection}`;
 
-    let chatbaseHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
-    let finalMessage = fullPrompt;
+    // One message, instructions then context.
+    //
+    // This used to go through Chatbase, which caps a message at 8,000
+    // characters — so a narrative of any length was split into 7,500-char
+    // pieces and replayed as a fake back-and-forth. The model was asked
+    // to write discovery questions for a document it had only ever seen
+    // as a dozen disconnected chat turns. Sending it whole is the point
+    // of this change; the questions should get noticeably more specific.
+    console.log(
+      `[discovery-questions/generate] prompt ${fullPrompt.length} chars ` +
+        `(narrative ${latestNarrative.narrative.length}, icp ${icpSection.length})`
+    );
 
-    if (fullPrompt.length > CHATBASE_MESSAGE_LIMIT) {
-      const contextChunks = splitIntoChunks(contextSection, CHATBASE_MESSAGE_LIMIT);
-      chatbaseHistory = buildChunkedHistory(contextChunks, "Sales Narrative");
-      finalMessage = instructionPrompt;
-      console.log(`[discovery-questions/generate] Chunked: ${contextChunks.length} chunks, final message: ${finalMessage.length} chars`);
-    }
-
-    console.log(`Sending discovery questions prompt: ${finalMessage.length} chars (history: ${chatbaseHistory.length} msgs)`);
-
-    // Call Chatbase
     let aiResponse = "";
     try {
-      const chatbaseResult = await sendToChatbase(finalMessage, undefined, chatbaseHistory);
-      aiResponse = chatbaseResult.response;
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+      const response = await openai.chat.completions.create({
+        model: "gpt-5.5",
+        messages: [{ role: "user", content: fullPrompt }],
+        // The route needs strict JSON and used to fish for it out of
+        // prose with a regex. Asking for JSON directly removes a whole
+        // class of failure rather than catching it downstream.
+        response_format: { type: "json_object" },
+      });
+      aiResponse = response.choices[0]?.message?.content || "";
+    } catch (err) {
+      console.error("[discovery-questions/generate] OpenAI error:", err);
       return NextResponse.json(
         { error: "Failed to generate discovery questions. Please try again." },
         { status: 500 }
@@ -173,7 +178,7 @@ For each category: 4-6 open-ended questions with follow-up probes. Conversationa
         throw new Error("Invalid response structure");
       }
     } catch (parseError) {
-      console.error("Failed to parse Chatbase response:", parseError);
+      console.error("[discovery-questions/generate] failed to parse response:", parseError);
       console.error("Raw response:", aiResponse);
       return NextResponse.json(
         { error: "Failed to parse generated content. Please try again." },
