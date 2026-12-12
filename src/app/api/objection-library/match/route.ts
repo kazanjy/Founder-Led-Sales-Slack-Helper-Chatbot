@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
+import { completeText } from "@/lib/llm-complete";
+import { MODELS } from "@/lib/model-config";
 
 export const maxDuration = 60;
 
@@ -80,7 +81,7 @@ Respond with ONLY a JSON object: { "matches": [1, 5] } or { "matches": [] }
 Do NOT include any explanation.`;
 
     try {
-      const result = await sendToChatbase(prompt);
+      const result = await completeText(MODELS.classification, prompt);
       let response = result.response.trim();
       if (response.startsWith("```json")) response = response.slice(7);
       else if (response.startsWith("```")) response = response.slice(3);

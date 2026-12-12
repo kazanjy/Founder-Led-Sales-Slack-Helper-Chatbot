@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 export const maxDuration = 180;
 
@@ -57,7 +58,7 @@ Respond ONLY with valid JSON (no markdown code blocks). The JSON should be a sin
 
         try {
           const response = await openai.chat.completions.create({
-            model: "gpt-5.5",
+            ...MODELS.salesContent,
             messages: [{ role: "user", content: prompt }],
           });
 

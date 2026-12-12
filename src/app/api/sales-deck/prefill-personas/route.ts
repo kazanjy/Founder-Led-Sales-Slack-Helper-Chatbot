@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
+import { completeText } from "@/lib/llm-complete";
+import { MODELS } from "@/lib/model-config";
 
 export const maxDuration = 60;
 
@@ -114,9 +115,9 @@ ${contextParts.join("\n\n")}`;
 
     let chatbaseResult;
     try {
-      chatbaseResult = await sendToChatbase(prompt);
-    } catch (chatbaseError) {
-      console.error("[prefill-personas] Chatbase API call failed:", chatbaseError);
+      chatbaseResult = await completeText(MODELS.salesContent, prompt);
+    } catch (err) {
+      console.error("[prefill-personas] LLM call failed:", err);
       return NextResponse.json(
         { error: "AI service is temporarily unavailable. You can fill in the personas manually." },
         { status: 502 }

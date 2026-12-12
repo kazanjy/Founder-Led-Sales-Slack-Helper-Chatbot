@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { extractProductName } from "@/lib/extract-product-name";
 
 export const maxDuration = 180;
@@ -138,7 +139,7 @@ For each category: 4-6 open-ended questions with follow-up probes. Conversationa
     let aiResponse = "";
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5.5",
+        ...MODELS.salesContent,
         messages: [{ role: "user", content: fullPrompt }],
         // The route needs strict JSON and used to fish for it out of
         // prose with a regex. Asking for JSON directly removes a whole

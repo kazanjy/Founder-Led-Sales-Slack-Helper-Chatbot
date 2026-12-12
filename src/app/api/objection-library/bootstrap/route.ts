@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
-import { CHATBASE_MESSAGE_LIMIT, splitIntoChunks, buildChunkedHistory } from "@/lib/chatbase/chunking";
 
 // Allow up to 120s for Chatbase AI generation
 export const maxDuration = 120;
@@ -62,25 +62,26 @@ Return a JSON array. Each element: { "objection": "...", "category": "...", "han
 Do NOT wrap in code blocks. Return only the JSON array.`;
 
     const contextSection = `## SALES NARRATIVE:\n\n${latestNarrative.narrative}`;
+    const fullPrompt = `${instructionPrompt}\n\n${contextSection}`;
 
-    let chatbaseHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
-    let finalMessage = `${instructionPrompt}\n\n${contextSection}`;
-
-    if (finalMessage.length > CHATBASE_MESSAGE_LIMIT) {
-      const contextChunks = splitIntoChunks(contextSection, CHATBASE_MESSAGE_LIMIT);
-      chatbaseHistory = buildChunkedHistory(contextChunks, "Sales Context");
-      finalMessage = instructionPrompt;
-      console.log(`[objection-library/bootstrap] Chunked: ${contextChunks.length} chunks, final message: ${finalMessage.length} chars`);
-    }
-
-    console.log(`Sending objection bootstrap prompt: ${finalMessage.length} chars (history: ${chatbaseHistory.length} msgs)`);
+    // One message, instructions then context. This used to go through
+    // Chatbase, which caps a message at 8,000 characters — so the
+    // context was split into 7,500-char pieces and replayed as a fake
+    // conversation, and the model never saw it as one document.
+    console.log(`[objection-library/bootstrap] prompt ${fullPrompt.length} chars`);
 
     let aiResponse = "";
     try {
-      const chatbaseResult = await sendToChatbase(finalMessage, undefined, chatbaseHistory);
-      aiResponse = chatbaseResult.response;
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+      const response = await openai.chat.completions.create({
+        ...MODELS.salesContent,
+        // No response_format: this route wants a JSON ARRAY, and
+        // json_object forces a top-level object. The array is pulled
+        // out with a regex below, as before.
+        messages: [{ role: "user", content: fullPrompt }],
+      });
+      aiResponse = response.choices[0]?.message?.content || "";
+    } catch (err) {
+      console.error("[objection-library/bootstrap] OpenAI error:", err);
       return NextResponse.json(
         { error: "Failed to generate objections. Please try again." },
         { status: 500 }

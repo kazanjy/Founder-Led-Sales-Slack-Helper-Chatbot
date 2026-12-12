@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
 import { createSequenceConversation } from "@/lib/sequences/sequence-conversation";
-import { CHATBASE_MESSAGE_LIMIT, splitIntoChunks, buildChunkedHistory } from "@/lib/chatbase/chunking";
 
 // Allow up to 120s for Chatbase AI generation
 export const maxDuration = 120;
@@ -131,24 +131,21 @@ Return clean markdown (NO code blocks). Use headers, bold text, and clear struct
 
     const fullPrompt = `${instructionPrompt}\n\n${contextSection}`;
 
-    let chatbaseHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
-    let finalMessage = fullPrompt;
-
-    if (fullPrompt.length > CHATBASE_MESSAGE_LIMIT) {
-      const contextChunks = splitIntoChunks(contextSection, CHATBASE_MESSAGE_LIMIT);
-      chatbaseHistory = buildChunkedHistory(contextChunks, "Sales Context");
-      finalMessage = instructionPrompt;
-      console.log(`[linkedin-sequence/generate] Chunked: ${contextChunks.length} chunks, final message: ${finalMessage.length} chars`);
-    }
-
-    console.log(`Sending LinkedIn sequence prompt: ${finalMessage.length} chars (history: ${chatbaseHistory.length} msgs)`);
+    // One message, instructions then context. This used to go through
+    // Chatbase, which caps a message at 8,000 characters — so the
+    // context was split into 7,500-char pieces and replayed as a fake
+    // conversation, and the model never saw it as one document.
+    console.log(`[linkedin-sequence/generate] prompt ${fullPrompt.length} chars`);
 
     let aiResponse = "";
     try {
-      const chatbaseResult = await sendToChatbase(finalMessage, undefined, chatbaseHistory);
-      aiResponse = chatbaseResult.response;
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+      const response = await openai.chat.completions.create({
+        ...MODELS.salesContent,
+        messages: [{ role: "user", content: fullPrompt }],
+      });
+      aiResponse = response.choices[0]?.message?.content || "";
+    } catch (err) {
+      console.error("[linkedin-sequence/generate] OpenAI error:", err);
       return NextResponse.json(
         { error: "Failed to generate LinkedIn sequence. Please try again." },
         { status: 500 }

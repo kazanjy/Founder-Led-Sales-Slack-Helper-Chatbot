@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
+import { completeText } from "@/lib/llm-complete";
+import { MODELS } from "@/lib/model-config";
 
 // Allow up to 120s for AI generation
 export const maxDuration = 120;
@@ -78,10 +79,10 @@ ${icpText}`;
 
     let aiResponse = "";
     try {
-      const chatbaseResult = await sendToChatbase(prompt);
+      const chatbaseResult = await completeText(MODELS.classification, prompt);
       aiResponse = chatbaseResult.response;
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+    } catch (err) {
+      console.error("LLM error:", err);
       return NextResponse.json(
         { error: "Failed to generate search criteria. Please try again." },
         { status: 500 }

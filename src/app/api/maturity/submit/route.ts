@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
-import { splitIntoChunks, buildChunkedHistory, CHATBASE_MESSAGE_LIMIT } from "@/lib/chatbase/chunking";
+import { completeText } from "@/lib/llm-complete";
+import { MODELS } from "@/lib/model-config";
 import { generateAssessmentTitle } from "@/lib/openai";
 
 // POST - Submit the completed assessment and create AI recommendations conversation
@@ -67,10 +67,6 @@ export async function POST(request: NextRequest) {
     // Log the total size for debugging
     console.log("Assessment summary length:", assessmentSummary.length, "characters");
 
-    // Split the assessment into chunks for the conversation history (uses shared chunking utility)
-    const assessmentChunks = splitIntoChunks(assessmentSummary, CHATBASE_MESSAGE_LIMIT);
-    console.log(`Split assessment into ${assessmentChunks.length} chunks`);
-
     // Build the full user message for database storage
     const fullUserMessage = `I've completed the GTM Maturity Assessment. Please analyze my responses and provide personalized recommendations for improving my go-to-market strategy. Here are my responses:\n\n${assessmentSummary}`;
 
@@ -101,19 +97,21 @@ export async function POST(request: NextRequest) {
     let chatbaseConvId: string | undefined;
 
     try {
-      // Build conversation history from assessment chunks using shared chunking utility
-      const chatbaseHistory = buildChunkedHistory(assessmentChunks, "Assessment");
+      // Instruction then the whole assessment, in one message. This
+      // used to be chunked into 7,500-char pieces and replayed as a
+      // fake conversation to fit Chatbase's per-message cap.
+      const instruction = "Can you assess the maturity of the startup submitting this quiz, based on these questions and answers, and provide them which stage of Pete's GTM Maturity Model they're at, three things they're doing well, three things that they need to work on next, and three resources that they should refer to to help them, and the three chat prompts in Mikey they might consider doing next.";
 
-      // Send the final message asking for analysis
-      const finalMessage = "Can you assess the maturity of the startup submitting this quiz, based on these questions and answers, and provide them which stage of Pete's GTM Maturity Model they're at, three things they're doing well, three things that they need to work on next, and three resources that they should refer to to help them, and the three chat prompts in Mikey they might consider doing next.";
+      const prompt = `${instruction}\n\n## ASSESSMENT\n\n${assessmentSummary}`;
+      console.log(`[maturity/submit] prompt ${prompt.length} chars`);
 
-      console.log(`Sending to Chatbase: ${chatbaseHistory.length} history messages, final message: ${finalMessage.length} chars`);
-
-      const chatbaseResult = await sendToChatbase(finalMessage, undefined, chatbaseHistory);
-      aiResponse = chatbaseResult.response;
-      chatbaseConvId = chatbaseResult.conversationId;
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+      const result = await completeText(MODELS.salesContent, prompt);
+      aiResponse = result.response;
+      // No external conversation id to carry now; the thread lives in
+      // our own messages table either way.
+      chatbaseConvId = undefined;
+    } catch (err) {
+      console.error("LLM error:", err);
       // Provide a fallback message if Chatbase fails
       aiResponse = "I apologize, but I'm having trouble processing your assessment right now. Please try sending a follow-up message or come back later. Your assessment answers have been saved.";
     }

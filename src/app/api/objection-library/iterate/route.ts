@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendToChatbase } from "@/lib/chatbase/client";
+import { completeText } from "@/lib/llm-complete";
+import { MODELS } from "@/lib/model-config";
 
 export const maxDuration = 60;
 
@@ -61,10 +62,10 @@ ${narrativeContext ? `## PRODUCT CONTEXT:\n${narrativeContext}\n` : ""}
 
     let aiResponse = "";
     try {
-      const result = await sendToChatbase(prompt);
+      const result = await completeText(MODELS.salesContent, prompt);
       aiResponse = result.response.trim();
-    } catch (chatbaseError) {
-      console.error("Chatbase API error:", chatbaseError);
+    } catch (err) {
+      console.error("LLM error:", err);
       return NextResponse.json(
         { error: "Failed to improve handle. Please try again." },
         { status: 500 }

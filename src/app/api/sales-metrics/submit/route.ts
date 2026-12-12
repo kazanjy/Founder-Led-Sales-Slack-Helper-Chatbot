@@ -4,8 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
 import { MODELS } from "@/lib/model-config";
 import { getAnalysisPrompt } from "@/lib/sales-metrics/prompts";
-import { sendToChatbase } from "@/lib/chatbase/client";
-import { splitIntoChunks, buildChunkedHistory, CHATBASE_MESSAGE_LIMIT } from "@/lib/chatbase/chunking";
+import { completeText } from "@/lib/llm-complete";
 
 // Allow up to 120s for AI analysis
 export const maxDuration = 120;
@@ -204,14 +203,12 @@ export async function POST(request: NextRequest) {
       if (truncatedCsv) {
         fullContext += "\n\n## Raw CRM Opportunity Data\n\n" + truncatedCsv;
       }
-      const contextChunks = splitIntoChunks(fullContext, CHATBASE_MESSAGE_LIMIT);
-      const chatbaseHistory = buildChunkedHistory(contextChunks, "Sales Metrics Analysis");
-
-      const chatbaseResult = await sendToChatbase(
-        "I've just received my sales metrics analysis. I'd like to discuss the findings and get more specific recommendations. What should I focus on first?",
-        undefined,
-        chatbaseHistory
-      );
+      // One message rather than the context chunked into 7,500-char
+      // pieces and replayed as a fake back-and-forth.
+      const prompt =
+        "I've just received my sales metrics analysis. I'd like to discuss the findings and get more specific recommendations. What should I focus on first?" +
+        `\n\n${fullContext}`;
+      const chatbaseResult = await completeText(MODELS.salesContent, prompt);
 
       // Save assistant response
       await prisma.message.create({
@@ -222,9 +219,11 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      chatbaseConvId = chatbaseResult.conversationId;
-    } catch (chatbaseError) {
-      console.error("Chatbase error:", chatbaseError);
+      // No external conversation id now the call is direct; the thread
+      // lives in our own messages table either way.
+      chatbaseConvId = undefined;
+    } catch (err) {
+      console.error("[sales-metrics/submit] LLM error:", err);
       // Save fallback response
       await prisma.message.create({
         data: {
