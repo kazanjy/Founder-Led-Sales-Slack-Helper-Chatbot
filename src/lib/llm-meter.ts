@@ -24,17 +24,19 @@ import { prisma } from "@/lib/db";
 /**
  * Model prices, USD per 1M tokens.
  *
- * SEED VALUES — VERIFY BEFORE TRUSTING ANY DOLLAR FIGURE. The gpt-5.5
- * input rate is reverse-engineered from a comment in lib/deals/analyze
- * ("600K chars ≈ 150K tokens ≈ $0.75 of input"), which implies $5/1M.
- * The others are placeholders of the right order of magnitude.
+ * Verified against OpenAI's published pricing on 11 December 2026.
+ * These replace the seeded v1 figures, which had gpt-5.5 output at $15
+ * — half the real $30. Every v1 cost in llm_calls therefore understates
+ * output by 2x; scripts/recompute-llm-costs.ts rewrites them from the
+ * stored token counts, which were always exact.
  *
- * This is exactly why raw token counts are stored alongside costUsd:
- * when these numbers are corrected, bump PRICE_VERSION and recompute
- * history from tokens. The token counts are never wrong; the prices
- * might be.
+ * Cached input is a fraction of normal input and is the main cost lever
+ * on repeat-heavy callers. NOT modelled here: the cache WRITE premium
+ * (125% of input on the gpt-6 family), because the usage block's
+ * cache_write_tokens has nowhere to land in the schema yet. Costs for a
+ * caller that writes a lot of cache are therefore slightly optimistic.
  */
-export const PRICE_VERSION = "v1";
+export const PRICE_VERSION = "v2";
 
 interface Price {
   /** Per 1M input tokens. */
@@ -46,18 +48,38 @@ interface Price {
 }
 
 const PRICES: Record<string, Price> = {
-  "gpt-5.5": { input: 5, cachedInput: 0.5, output: 15 },
+  // gpt-6 family. Ordered longest-key-first so the prefix match below
+  // can't resolve "gpt-6.2-sol-2026-01-01" against a shorter sibling.
+  "gpt-6.3-astra": { input: 8, cachedInput: 0.4, output: 40 },
+  "gpt-6.2-sol": { input: 2, cachedInput: 0.1, output: 10 },
+  "gpt-6.1-terra": { input: 1, cachedInput: 0.05, output: 5 },
+  "gpt-6-luna": { input: 0.1, cachedInput: 0.01, output: 0.5 },
+  "gpt-5.5": { input: 5, cachedInput: 0.5, output: 30 },
   "gpt-4o": { input: 2.5, cachedInput: 1.25, output: 10 },
   "gpt-4o-mini": { input: 0.15, cachedInput: 0.075, output: 0.6 },
 };
 
 const FALLBACK_PRICE: Price = PRICES["gpt-5.5"];
 
+/** Models already warned about, so one unknown model logs once, not per call. */
+const warnedModels = new Set<string>();
+
 function priceFor(model: string): Price {
   if (PRICES[model]) return PRICES[model];
-  // Dated snapshots ("gpt-4o-2024-11-20") price as their base model.
+  // Dated snapshots ("gpt-6.2-sol-2026-04-23") price as their base model.
   const base = Object.keys(PRICES).find((k) => model.startsWith(k));
-  return base ? PRICES[base] : FALLBACK_PRICE;
+  if (base) return PRICES[base];
+  // Say so rather than silently pricing a new model as gpt-5.5. A wrong
+  // price is harder to notice than a missing one, and the whole point of
+  // this table is that someone trusts the dollar figures it produces.
+  if (!warnedModels.has(model)) {
+    warnedModels.add(model);
+    console.warn(
+      `[llm-meter] no price for model "${model}" — billing it at the gpt-5.5 rate. ` +
+        `Add it to PRICES and bump PRICE_VERSION.`
+    );
+  }
+  return FALLBACK_PRICE;
 }
 
 export function computeCostUsd(
