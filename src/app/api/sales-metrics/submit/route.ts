@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { getAnalysisPrompt } from "@/lib/sales-metrics/prompts";
 import { sendToChatbase } from "@/lib/chatbase/client";
 import { splitIntoChunks, buildChunkedHistory, CHATBASE_MESSAGE_LIMIT } from "@/lib/chatbase/chunking";
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
     let assessmentTitle = "Sales Metrics Analysis";
     try {
       const titleResponse = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        ...MODELS.extraction,
         messages: [
           {
             role: "system",

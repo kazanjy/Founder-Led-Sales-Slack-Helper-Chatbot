@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 interface MatchedParticipant {
   id: string;
@@ -66,7 +67,7 @@ export async function POST(
       : "(no participants on this deal yet)";
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

@@ -1,4 +1,5 @@
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 /**
  * Shared helper used by both /api/deals/suggest-name (new-deal modal
@@ -84,7 +85,7 @@ export async function suggestDealNameFromCalls(
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: callSummaries.substring(0, 3000) },

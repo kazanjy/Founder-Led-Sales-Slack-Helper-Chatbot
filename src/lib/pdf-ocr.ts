@@ -5,6 +5,7 @@
  */
 
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 interface PDFOCRResult {
   fileName: string;
@@ -51,7 +52,7 @@ async function extractTextFromImage(
   console.log(`[PDF OCR] Extracting text from page ${pageNumber}`);
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    ...MODELS.extraction,
     messages: [
       {
         role: "system",

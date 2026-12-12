@@ -1,4 +1,5 @@
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 const ALLOWED_TYPES = new Set([
   "call_transcript",
@@ -68,7 +69,7 @@ Return ONE line of JSON and nothing else:
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: content.substring(0, 12000) },

@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Image processing — gpt-4o vision pass per image, base64 or Supabase download.
+    // Image processing — one vision pass per image, base64 or Supabase download.
     if (imageFiles) {
       for (const img of imageFiles) {
         tasks.push(

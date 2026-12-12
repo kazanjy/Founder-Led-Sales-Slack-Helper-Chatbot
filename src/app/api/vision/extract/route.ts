@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { getCurrentUser } from "@/lib/auth";
 
 type ExtractionType = "general" | "sales" | "document";
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
     // Call GPT-4o Vision for extraction
     console.log("[Vision] Extracting from image, type:", extractionType);
     const extractionResponse = await openai.chat.completions.create({
-      model: "gpt-4o",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",
@@ -130,7 +131,7 @@ export async function POST(request: NextRequest) {
     // Call GPT-4o Vision for classification (separate call for reliability)
     console.log("[Vision] Classifying image type");
     const classificationResponse = await openai.chat.completions.create({
-      model: "gpt-4o",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

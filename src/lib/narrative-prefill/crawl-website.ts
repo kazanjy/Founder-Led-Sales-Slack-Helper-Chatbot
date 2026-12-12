@@ -4,6 +4,7 @@
  */
 
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { fetchPage } from "@/lib/search/fetcher";
 
 const FETCH_TIMEOUT = 10_000;
@@ -308,7 +309,7 @@ Avoid: blog posts, legal pages, careers, login, docs/API reference, individual h
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

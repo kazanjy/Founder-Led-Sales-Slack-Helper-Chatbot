@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
 
     // Use GPT to clean up the raw transcription
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

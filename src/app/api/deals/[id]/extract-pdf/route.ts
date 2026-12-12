@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { extractTextFromPDFWithOCR } from "@/lib/pdf-server";
 
 const MAX_PDF_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -63,7 +64,7 @@ export async function POST(
       const today = new Date();
       const todayIso = today.toISOString().slice(0, 10);
       const metadataPrompt = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        ...MODELS.extraction,
         messages: [
           {
             role: "system",

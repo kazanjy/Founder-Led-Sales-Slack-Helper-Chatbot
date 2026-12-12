@@ -1,4 +1,5 @@
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 export interface AttributionParticipant {
   id: string;
@@ -55,7 +56,7 @@ Empty array if nobody in the roster is clearly referenced.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: content.substring(0, 8000) },

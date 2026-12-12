@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { MODELS } from "./model-config";
 import {
   errorKindOf,
   labelFromStack,
@@ -207,7 +208,7 @@ export async function generateAssessmentTitle(aiRecommendations: string): Promis
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",
@@ -267,7 +268,7 @@ function looksLikeRefusal(text: string): boolean {
 export async function generateSessionTitle(notes: string, transcript?: string | null): Promise<string> {
   try {
     // If there's almost nothing to summarize, skip the LLM call. A
-    // bare URL or one-liner gives gpt-4o-mini just enough rope to
+    // bare URL or one-liner gives a small model just enough rope to
     // hallucinate or refuse; the generic title is a better default.
     const noteBody = (notes || "").trim();
     const txBody = (transcript || "").trim();
@@ -279,7 +280,7 @@ export async function generateSessionTitle(notes: string, transcript?: string | 
       : `Notes:\n${noteBody.substring(0, 2000)}`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

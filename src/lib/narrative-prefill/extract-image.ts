@@ -1,7 +1,8 @@
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 /**
- * Run gpt-4o vision on an image buffer to extract text + structured
+ * Run a vision pass over an image buffer to extract text + structured
  * content. Used by the narrative prefill / extend pipelines so PNGs
  * (screenshots of pricing pages, one-pagers, slides exported as
  * images) can feed the same Q&A corpus as PDFs and web pages.
@@ -26,7 +27,7 @@ export async function extractTextFromImage(
   const base64 = buffer.toString("base64");
   const dataUrl = `data:${mimeType};base64,${base64}`;
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    ...MODELS.extraction,
     messages: [
       { role: "system", content: EXTRACT_PROMPT },
       {

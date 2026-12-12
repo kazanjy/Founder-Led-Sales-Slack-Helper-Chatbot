@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { captureScreenshot } from "@/lib/screenshotone";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 
 // Allow up to 60s for screenshot capture + vision analysis
 export const maxDuration = 60;
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
     // 2. Analyze with OpenAI 4o vision
     console.log("[analyze-brand] Analyzing brand aesthetics with GPT-4o vision");
     const visionResponse = await openai.chat.completions.create({
-      model: "gpt-4o",
+      ...MODELS.extraction,
       messages: [
         {
           role: "system",

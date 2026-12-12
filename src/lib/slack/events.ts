@@ -11,6 +11,7 @@ import { hasHiringSignal } from "./hiring-signal";
 import { tryHandleWithGtmAgent } from "./gtm-agent-router";
 import { fetchBurstContext } from "./burst-context";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { uploadFile, StoredFileReference } from "@/lib/supabase";
 import { extractTextFromPDFWithOCR, isPDFMimeType, formatPDFForAIWithOCR } from "@/lib/pdf-server";
 import { extractDocxText, isDocxFile, isLegacyDocMime } from "@/lib/files/extract-docx";
@@ -97,7 +98,7 @@ async function processImageThroughVision(
   console.log(`[Slack Vision] Processing image: ${fileName}`);
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    ...MODELS.extraction,
     messages: [
       {
         role: "system",
