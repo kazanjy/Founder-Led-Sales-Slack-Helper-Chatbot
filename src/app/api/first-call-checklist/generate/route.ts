@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { extractProductName } from "@/lib/extract-product-name";
 
 // Bumped to 300s — gpt-5.5 generating a full multi-section checklist
@@ -244,7 +245,7 @@ ${discoveryQuestionsSection}${icpSection ? `\n\n## IDEAL CUSTOMER PROFILE:\n\n${
       console.log(`${tag} openai.chat.completions.create starting (timeout=${OPENAI_TIMEOUT_MS}ms)`);
       const response = await openai.chat.completions.create(
         {
-          model: "gpt-5.5",
+          ...MODELS.salesContent,
           messages: [
             { role: "system", content: "You are an expert sales coach specializing in founder-led sales. Generate detailed, actionable first call checklists with verbatim scripts — not generic advice. Return raw markdown (no code blocks)." },
             { role: "user", content: example1 },
