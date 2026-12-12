@@ -254,16 +254,37 @@ export function exportMarkdownAsPdf(
     );
     doc.close();
 
+    // Chrome and Safari take the save dialog's suggested filename from
+    // the TOP-LEVEL document's title, NOT the printed iframe's — so the
+    // <title> written above was ignored and every export landed under
+    // the app page's own tab title ("Sales Narrative - Mikey", set by
+    // the page itself). Borrow the parent title for the duration of the
+    // print, then put it back.
+    const pageTitle = document.title;
+    let restored = false;
+    const restoreTitle = () => {
+      if (restored) return;
+      restored = true;
+      document.title = pageTitle;
+    };
+
     let printed = false;
     const finish = () => {
       if (printed) return; // onload and the safety net can both fire
       printed = true;
+      document.title = title;
       try {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } catch (err) {
         console.error("[export-pdf] print failed:", err);
       }
+      // afterprint fires on whichever frame printed, so listen on both.
+      // The timeout covers browsers that never fire it at all — leaving
+      // the tab titled after a download would be its own small bug.
+      iframe.contentWindow?.addEventListener("afterprint", restoreTitle, { once: true });
+      window.addEventListener("afterprint", restoreTitle, { once: true });
+      window.setTimeout(restoreTitle, 10_000);
       // Leave the frame up long enough for the dialog to take over the
       // document, then clean up. Removing immediately cancels printing
       // in Safari.
