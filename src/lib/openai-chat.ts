@@ -1,4 +1,5 @@
 import { openai } from "./openai";
+import { MODELS } from "./model-config";
 
 const DIRECT_MODE_SYSTEM_PROMPT = `You are Mikey, a sharp, experienced GTM (Go-To-Market) coach for founders and early-stage sales teams. You help with sales strategy, messaging, outbound, discovery calls, objection handling, pricing, hiring, and all aspects of building a repeatable sales motion.
 
@@ -38,8 +39,10 @@ export async function* streamFromOpenAI(
     { role: "user", content: message },
   ];
 
+  // include_usage is injected by the metering wrapper on lib/openai,
+  // so a streamed chat still reports its tokens.
   const stream = await openai.chat.completions.create({
-    model: "gpt-5.5",
+    ...MODELS.chat,
     messages,
     stream: true,
   });

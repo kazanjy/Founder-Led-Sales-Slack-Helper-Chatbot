@@ -330,11 +330,21 @@ export async function POST(
             });
           }
 
-          // Cap total input so we don't hit gpt-5.5's 1M-token
-          // ceiling when long conversations + heavy attachments
-          // compound. Char budget is conservative (~3.5 chars/token)
-          // with headroom for the system prompt and completion.
-          // Newest messages win; oldest get dropped first.
+          // Cap total input so a long conversation plus heavy
+          // attachments can't exceed the model's input limit. Char
+          // budget is conservative (~3.5 chars/token) with headroom for
+          // the system prompt and completion. Newest messages win;
+          // oldest get dropped first.
+          //
+          // COST NOTE, since this is the one route built to swallow
+          // enormous context: gpt-6.2-sol bills input at DOUBLE rate
+          // and output at 1.5x for the WHOLE request once input passes
+          // 272K tokens. This cap is ~914K tokens, well above that, so
+          // a big enough chat silently costs 2x per input token rather
+          // than being rejected. Left as-is because truncating someone
+          // mid-conversation is worse than an expensive answer — but if
+          // /admin/llm-spend shows chat cost per call climbing, this
+          // number is why.
           const MAX_INPUT_CHARS = 3_200_000;
           const fixedChars = expandedMessage.length;
           let runningChars = 0;

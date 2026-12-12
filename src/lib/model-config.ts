@@ -46,6 +46,15 @@ export const MODELS = {
   /** Short writing where shape matters more than depth: titles, taglines. */
   shortform: { model: "gpt-6.2-sol", reasoning_effort: "low" },
 
+  /**
+   * The in-app chat's DIRECT path. Lower effort than the document jobs
+   * on purpose: reasoning happens BEFORE the first token, so on a
+   * surface where someone is watching text appear, effort buys quality
+   * at the cost of a silent pause. If chat starts feeling sluggish,
+   * drop this to "low" before touching anything else.
+   */
+  chat: { model: "gpt-6.2-sol", reasoning_effort: "medium" },
+
   /** OCR cleanup, field extraction, parsing. Accepts temperature. */
   extraction: { model: "gpt-6-luna", reasoning_effort: "none" },
 
