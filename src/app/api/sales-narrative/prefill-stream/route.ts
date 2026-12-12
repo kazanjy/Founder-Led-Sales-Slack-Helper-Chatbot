@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { crawlWebsiteForContext, formatCrawledPages, type CrawledPage } from "@/lib/narrative-prefill/crawl-website";
 import { fetchPages } from "@/lib/search/fetcher";
 import { downloadFile } from "@/lib/supabase";
@@ -217,7 +218,7 @@ Respond with ONLY the answer text. No JSON, no quotes, no preamble, no markdown 
 
             try {
               const response = await openai.chat.completions.create({
-                model: "gpt-5.5",
+                ...MODELS.salesContent,
                 messages: [{ role: "user", content: prompt }],
               });
 

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { extractProductName } from "@/lib/extract-product-name";
 import { persistNarrativeSources, type ExtractedSource } from "@/lib/narrative-prefill/sources";
 
@@ -222,23 +223,23 @@ ${answersSummary.substring(0, 2000)}`;
           // Fire all LLM calls in parallel
           // Narrative streams; others are awaited for complete results
           const narrativeStream = await openai.chat.completions.create({
-            model: "gpt-5.5",
+            ...MODELS.narrative,
             messages: [{ role: "user", content: narrativePrompt }],
             stream: true,
           });
 
           const condensedPromise = openai.chat.completions.create({
-            model: "gpt-5.5",
+            ...MODELS.narrative,
             messages: [{ role: "user", content: condensedPrompt }],
           });
 
           const descriptionsPromise = openai.chat.completions.create({
-            model: "gpt-5.5",
+            ...MODELS.salesContent,
             messages: [{ role: "user", content: descriptionsPrompt }],
           });
 
           const titlePromise = openai.chat.completions.create({
-            model: "gpt-5.5",
+            ...MODELS.shortform,
             messages: [{ role: "user", content: titlePrompt }],
           });
 

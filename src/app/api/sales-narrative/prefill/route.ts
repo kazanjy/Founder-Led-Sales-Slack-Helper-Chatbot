@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { crawlWebsiteForContext } from "@/lib/narrative-prefill/crawl-website";
 import { fetchPages } from "@/lib/search/fetcher";
 import { downloadFile } from "@/lib/supabase";
@@ -294,7 +295,7 @@ ${trimmedContext}`;
     let aiResponse: string;
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5.5",
+        ...MODELS.salesContent,
         messages: [{ role: "user", content: fullPrompt }],
       });
       aiResponse = response.choices[0]?.message?.content || "";

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { crawlWebsiteForContext } from "@/lib/narrative-prefill/crawl-website";
 import { fetchPages } from "@/lib/search/fetcher";
 import { downloadFile } from "@/lib/supabase";
@@ -224,9 +225,25 @@ export async function POST(request: NextRequest) {
             const prompt = `You are helping a founder evolve their sales narrative based on new source material. The existing context (older sources) is followed by NEW sources just added. Answer the question by leaning on the NEW sources where they add detail, but stay consistent with what the existing sources already established.\n\n## Question\n${q.question}${help}\n\n## Context\n${trimmedContext}\n\nRespond with a JSON object: {"answer": "..."}. Keep the answer concise and grounded in the sources. If neither old nor new sources address the question, respond with {"answer": ""}.`;
             try {
               const completion = await openai.chat.completions.create({
-                model: "gpt-5.5",
+                ...MODELS.salesContent,
                 messages: [{ role: "user", content: prompt }],
-                response_format: { type: "json_object" },
+                // json_schema rather than json_object: the gpt-6 docs
+                // recommend it and don't clearly commit to legacy JSON
+                // mode, and a declared schema is what makes the parse
+                // below safe rather than hopeful.
+                response_format: {
+                  type: "json_schema",
+                  json_schema: {
+                    name: "narrative_answer",
+                    strict: true,
+                    schema: {
+                      type: "object",
+                      properties: { answer: { type: "string" } },
+                      required: ["answer"],
+                      additionalProperties: false,
+                    },
+                  },
+                },
               });
               const raw = completion.choices[0]?.message?.content?.trim() || "";
               try {

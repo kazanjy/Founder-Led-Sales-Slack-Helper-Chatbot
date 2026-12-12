@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { openai } from "@/lib/openai";
+import { MODELS } from "@/lib/model-config";
 import { extractProductName } from "@/lib/extract-product-name";
 
 // Allow up to 120s for GPT-5.2 generation
@@ -168,11 +169,11 @@ Respond ONLY with valid JSON (no markdown code blocks):
     try {
       const [narrativeRes, descriptionsRes] = await Promise.all([
         openai.chat.completions.create({
-          model: "gpt-5.5",
+          ...MODELS.narrative,
           messages: [{ role: "user", content: narrativePrompt }],
         }),
         openai.chat.completions.create({
-          model: "gpt-5.5",
+          ...MODELS.salesContent,
           messages: [{ role: "user", content: descriptionsPrompt }],
         }),
       ]);
