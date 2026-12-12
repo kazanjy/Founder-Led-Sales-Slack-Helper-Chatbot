@@ -1,62 +1,54 @@
 import { describe, it, expect } from "vitest";
-import { withCompanyTitle, withCompanySlug, companySlug } from "./export-filename";
+import { exportFilename } from "./export-filename";
 
-describe("withCompanyTitle", () => {
-  it("prefixes the company", () => {
-    expect(withCompanyTitle("Acme Corp", "ICP Definition")).toBe("Acme Corp - ICP Definition");
+describe("exportFilename", () => {
+  it("builds company - asset - MikeyBot", () => {
+    expect(exportFilename("Blazestack", "Sales Narrative")).toBe(
+      "Blazestack - Sales Narrative - MikeyBot"
+    );
   });
 
-  it("leaves the title alone when there is no company", () => {
-    expect(withCompanyTitle(null, "ICP Definition")).toBe("ICP Definition");
+  it("drops the company when there isn't one, keeping the rest", () => {
+    expect(exportFilename(null, "Sales Narrative")).toBe("Sales Narrative - MikeyBot");
   });
 
-  it("does not stutter when the title already leads with the company", () => {
-    expect(withCompanyTitle("Helium", "Helium AE Hiring Profile")).toBe(
-      "Helium AE Hiring Profile"
+  it("does not stutter when the asset already leads with the company", () => {
+    expect(exportFilename("Helium", "Helium AE Hiring Profile")).toBe(
+      "Helium AE Hiring Profile - MikeyBot"
     );
   });
 
   it("matches the company case-insensitively when de-duping", () => {
-    expect(withCompanyTitle("Acme Corp", "acme corp playbook")).toBe("acme corp playbook");
-  });
-
-  it("trims a padded title", () => {
-    expect(withCompanyTitle("Acme", "  Sales Motion  ")).toBe("Acme - Sales Motion");
-  });
-});
-
-describe("companySlug", () => {
-  it("lowercases and hyphenates", () => {
-    expect(companySlug("Acme Corp")).toBe("acme-corp");
-  });
-
-  it("drops punctuation rather than emitting it into a filename", () => {
-    expect(companySlug("Smith & Co., Inc.")).toBe("smith-co-inc");
-  });
-
-  it("is empty for no company, so callers get a bare stem", () => {
-    expect(companySlug(null)).toBe("");
-  });
-});
-
-describe("withCompanySlug", () => {
-  it("prefixes a slugged stem", () => {
-    expect(withCompanySlug("Acme Corp", "icp-definition")).toBe("acme-corp-icp-definition");
-  });
-
-  it("returns the stem unchanged with no company", () => {
-    expect(withCompanySlug(null, "icp-definition")).toBe("icp-definition");
-  });
-
-  it("does not double up when the stem already starts with the company", () => {
-    expect(withCompanySlug("Acme Corp", "acme-corp-icp")).toBe("acme-corp-icp");
-  });
-
-  it("does not treat a longer word starting with the slug as a duplicate", () => {
-    // "acme-corporation-..." is not "acme-corp-..." — the hyphen check
-    // is what keeps these apart.
-    expect(withCompanySlug("Acme Corp", "acme-corporation-icp")).toBe(
-      "acme-corp-acme-corporation-icp"
+    expect(exportFilename("Blazestack", "blazestack sales deck")).toBe(
+      "blazestack sales deck - MikeyBot"
     );
+  });
+
+  it("strips characters a filesystem would reject", () => {
+    expect(exportFilename("Smith/Jones", 'Q4: "Pipeline" Review')).toBe(
+      "Smith Jones - Q4 Pipeline Review - MikeyBot"
+    );
+  });
+
+  it("collapses the whitespace that creeps into generated titles", () => {
+    expect(exportFilename("Acme", "  Sales   Motion  ")).toBe(
+      "Acme - Sales Motion - MikeyBot"
+    );
+  });
+
+  it("falls back when the asset name is empty", () => {
+    expect(exportFilename("Acme", "   ", "Document")).toBe("Acme - Document - MikeyBot");
+  });
+
+  it("keeps hyphens inside an asset name", () => {
+    expect(exportFilename("Acme", "Pre-Call Checklist")).toBe(
+      "Acme - Pre-Call Checklist - MikeyBot"
+    );
+  });
+
+  it("truncates a runaway title without losing the company or the suffix", () => {
+    const out = exportFilename("Acme", "x".repeat(300));
+    expect(out.startsWith("Acme - ")).toBe(true);
+    expect(out.endsWith(" - MikeyBot")).toBe(true);
   });
 });

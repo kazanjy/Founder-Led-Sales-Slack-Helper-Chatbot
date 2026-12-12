@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { exportMarkdownAsPdf } from "@/lib/export-pdf";
-import { getExportCompany, withCompanySlug } from "@/lib/export-filename";
+import { getExportCompany, exportFilename } from "@/lib/export-filename";
 
 /**
  * Markdown / PDF export dropdown, for any generated document.
@@ -46,16 +46,6 @@ export interface ExportDocumentButtonProps {
   className?: string;
 }
 
-function safeFilename(title: string, fallback: string): string {
-  return (
-    (title || fallback)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || fallback
-  );
-}
-
 export default function ExportDocumentButton({
   markdown,
   title,
@@ -81,10 +71,7 @@ export default function ExportDocumentButton({
   // the first export in a session waits on anything.
   const downloadMarkdown = async () => {
     const company = await getExportCompany();
-    const stem = withCompanySlug(
-      company,
-      safeFilename(assetName || title, filenameFallback)
-    );
+    const stem = exportFilename(company, assetName || title, filenameFallback);
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

@@ -1,28 +1,34 @@
 "use client";
 
 /**
- * Company-prefixed names for exported files.
+ * Names for exported files: "Blazestack - Sales Narrative - MikeyBot".
  *
- * An exported playbook stops being self-describing the moment it leaves
- * the app: "icp-definition.pdf" in a Downloads folder, or attached to an
- * email, says nothing about whose ICP it is. Prefixing the company name
- * fixes that, and sorts a founder's exports together.
+ * An export stops being self-describing the moment it leaves the app.
+ * "icp-definition.pdf" sitting in a Downloads folder, or attached to an
+ * email, says nothing about whose ICP it is or what made it. All three
+ * parts earn their place: the company so a founder's exports sort
+ * together, the asset so the file says what it is, and MikeyBot so it
+ * still says where it came from after being forwarded twice.
  *
- * The name is fetched once and cached for the tab. Export is a click
- * away from a file dialog, so a fetch on every download would be a
- * visible stall for a value that cannot change mid-session.
+ * ONE format for both PDF and Markdown. They used to differ — PDFs got
+ * the readable form while .md files came out lowercase-hyphenated —
+ * which meant the same document downloaded under two different names
+ * depending on which menu item you picked.
  */
 
 let cached: string | null | undefined; // undefined = not looked up yet
 let inFlight: Promise<string | null> | null = null;
 
+/** Appended to every export, so a forwarded file still names its source. */
+const PRODUCT = "MikeyBot";
+
 /**
- * The company to prefix with, or null when we don't know one.
+ * The company to lead with, or null when we don't know one.
  *
  * Falls back from the account name to the Slack workspace name, which
  * is usually the company too. Returns null rather than guessing from
- * the user's own name or email domain — a file called
- * "gmail-com-icp.pdf" is worse than no prefix at all.
+ * the user's own name or email domain — "gmail.com - Sales Narrative"
+ * is worse than no company at all.
  *
  * Never throws: an export must not fail because this lookup did.
  */
@@ -47,46 +53,50 @@ export async function getExportCompany(): Promise<string | null> {
   return cached;
 }
 
-/** Clears the cached name. For tests and for after an account rename. */
+/** Clears the cached name. For tests, and after an account rename. */
 export function resetExportCompanyCache(): void {
   cached = undefined;
   inFlight = null;
 }
 
 /**
- * Prefix a human-readable document title: "Acme Corp - ICP Definition".
- *
- * Used for the PDF, where the title becomes the filename the browser's
- * save dialog suggests.
+ * Strip what filesystems reject, and collapse the whitespace that
+ * creeps in from generated titles. Hyphens are kept: they're the
+ * separator, and an asset name may legitimately contain one.
  */
-export function withCompanyTitle(company: string | null, title: string): string {
-  const stem = (title || "").trim();
-  if (!company) return stem;
-  // Don't stutter when the title already leads with the company —
-  // several generated documents name it in their first heading.
-  if (stem.toLowerCase().startsWith(company.toLowerCase())) return stem;
-  return `${company} - ${stem}`;
-}
-
-/** Lowercase, hyphenated slug of a company name, for .md filenames. */
-export function companySlug(company: string | null): string {
-  if (!company) return "";
-  return company
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+function clean(part: string): string {
+  return part
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
- * Prefix an already-slugged filename stem: "acme-corp-icp-definition".
+ * Build the export filename, without extension.
  *
- * Takes the stem as the caller built it, so each call site keeps its own
- * slug rules rather than having them re-derived differently here.
+ *   exportFilename("Blazestack", "Sales Narrative")
+ *     -> "Blazestack - Sales Narrative - MikeyBot"
+ *   exportFilename(null, "Sales Narrative")
+ *     -> "Sales Narrative - MikeyBot"
+ *
+ * The asset name is capped rather than the whole string, so the company
+ * and the "- MikeyBot" suffix survive a very long generated title
+ * instead of being truncated off the end.
  */
-export function withCompanySlug(company: string | null, stem: string): string {
-  const prefix = companySlug(company);
-  if (!prefix) return stem;
-  if (stem.startsWith(`${prefix}-`) || stem === prefix) return stem;
-  return `${prefix}-${stem}`;
+export function exportFilename(
+  company: string | null,
+  assetName: string,
+  fallbackAsset = "Document"
+): string {
+  const asset = clean(assetName).slice(0, 80) || fallbackAsset;
+  const org = company ? clean(company).slice(0, 60) : "";
+
+  // Don't stutter: several generated titles already lead with the
+  // company, and "Blazestack - Blazestack Sales Deck" reads like a bug.
+  const leadsWithCompany =
+    org && asset.toLowerCase().startsWith(org.toLowerCase());
+
+  return [org && !leadsWithCompany ? org : null, asset, PRODUCT]
+    .filter(Boolean)
+    .join(" - ");
 }

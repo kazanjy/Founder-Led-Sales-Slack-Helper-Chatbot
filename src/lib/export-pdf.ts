@@ -1,5 +1,5 @@
 import { markdownToHtml } from "./clipboard";
-import { withCompanyTitle } from "./export-filename";
+import { exportFilename } from "./export-filename";
 import { MIKEY_MARK_DATA_URI } from "./mikey-mark";
 
 /**
@@ -192,11 +192,11 @@ export function exportMarkdownAsPdf(
   if (!content) return false;
 
   try {
-    const title =
-      withCompanyTitle(
-        options.company ?? null,
-        safeFilename(options.title || deriveTitle(content)) || "Mikey response"
-      ) || "Mikey response";
+    const title = exportFilename(
+      options.company ?? null,
+      safeFilename(options.title || deriveTitle(content)),
+      "Mikey response"
+    );
     const dateLabel = new Date().toLocaleDateString(undefined, {
       year: "numeric",
       month: "long",
