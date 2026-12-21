@@ -9,6 +9,8 @@ import ActionHint from "@/components/ActionHint";
 import { WHAT_NEXT_OUTPUT_CONTRACT } from "@/lib/coaching/what-next-prompt";
 import CoachingFramework from "@/components/CoachingFramework";
 import AnchorLink from "@/components/AnchorLink";
+import SessionTypePicker from "@/components/coaching/SessionTypePicker";
+import { sessionTypeInfo, sessionTypeLabel } from "@/lib/coaching/session-type";
 import { useConfirmModal } from "@/components/useConfirmModal";
 
 const RichTextEditor = dynamic(() => import("@/components/RichTextEditor"), { ssr: false });
@@ -28,6 +30,9 @@ interface CoachingSession {
   sessionStatus: string;
   /** "standard" | "ad_hoc" — ad-hoc sessions are excluded from metrics. */
   sessionKind?: string | null;
+  /** "sprint" | "deal_review" | "roleplay" — what kind of meeting it
+   *  was. Null for sessions recorded before types existed. */
+  sessionType?: string | null;
   maturityStage: string | null;
   // Auto-generated synthesis — regenerated on every save by the
   // /synthesize endpoint. Null until the first save completes.
@@ -64,6 +69,12 @@ function sessionUserName(session: CoachingSession): string | null {
 
 function formatSessionForChat(session: CoachingSession): string {
   let text = `### Session: ${session.title} — ${formatDate(session.sessionDate)}\n`;
+  // Named in the context so the model can answer "what have we decided
+  // in deal reviews?" by reading, before any filter UI exists.
+  const typeLabel = sessionTypeLabel(session.sessionType);
+  if (typeLabel) {
+    text += `**Session type:** ${typeLabel}\n`;
+  }
   if (session.sessionStatus) {
     text += `**Status:** ${session.sessionStatus === "new" ? "Live Session" : session.sessionStatus === "in_progress" ? "Live Sprint" : "Archived"}\n`;
   }
@@ -1338,6 +1349,17 @@ function CoachingHistoryContent() {
                               in the list, so without a marker it's easy
                               to wonder why the metric trend skipped a
                               week. */}
+                          {(() => {
+                            const t = sessionTypeInfo(session.sessionType);
+                            return t ? (
+                              <div
+                                className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5"
+                                title={t.description}
+                              >
+                                {t.icon} {t.label}
+                              </div>
+                            ) : null;
+                          })()}
                           {session.sessionKind === "ad_hoc" && (
                             <div
                               className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5"
@@ -1642,6 +1664,33 @@ function CoachingHistoryContent() {
                       </div>
                     </div>
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 truncate" title={selectedSession.title}>{selectedSession.title}</h2>
+                    <SessionTypePicker
+                      value={selectedSession.sessionType ?? null}
+                      canEdit={true}
+                      onChange={(next) => {
+                        // Optimistic: the picker is a two-click
+                        // interaction and waiting on the round trip
+                        // makes it feel broken.
+                        setSessions((prev) =>
+                          prev.map((x) =>
+                            x.id === selectedSession.id ? { ...x, sessionType: next } : x
+                          )
+                        );
+                        fetch(`/api/coaching-sessions/${selectedSession.id}`, {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ sessionType: next }),
+                        }).catch(() => {
+                          setSessions((prev) =>
+                            prev.map((x) =>
+                              x.id === selectedSession.id
+                                ? { ...x, sessionType: selectedSession.sessionType ?? null }
+                                : x
+                            )
+                          );
+                        });
+                      }}
+                    />
                     <div className="flex items-center gap-2 flex-wrap">
                       <ChatAboutButton
                         title={`Coaching: ${selectedSession.title}`}

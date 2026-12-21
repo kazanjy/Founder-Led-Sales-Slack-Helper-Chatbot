@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { latestGoalsByDefinition } from "@/lib/coaching/metric-goals";
 import { countsTowardMetrics, isSessionKind } from "@/lib/coaching/session-kind";
+import { normalizeSessionType } from "@/lib/coaching/session-type";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSessionTitle } from "@/lib/openai";
 import { canEditOwnedBy } from "@/lib/coaching/access";
@@ -70,7 +71,7 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
-    const { title, sessionDate, notes, transcript, recordingUrl, lockPrior, sessionKind } = body;
+    const { title, sessionDate, notes, transcript, recordingUrl, lockPrior, sessionKind, sessionType } = body;
 
     // Account members can edit each other's sessions.
     const existing = await prisma.coachingSession.findUnique({
@@ -127,6 +128,11 @@ export async function PUT(
         ...(transcript !== undefined && { transcript: transcript?.trim() || null }),
         ...(recordingUrl !== undefined && { recordingUrl: recordingUrl?.trim() || null }),
         ...(isSessionKind(sessionKind) && { sessionKind }),
+        // undefined means the caller didn't mention it; null means
+        // they cleared it. Both are distinct from "set it to sprint".
+        ...(normalizeSessionType(sessionType) !== undefined && {
+          sessionType: normalizeSessionType(sessionType),
+        }),
       },
     });
 

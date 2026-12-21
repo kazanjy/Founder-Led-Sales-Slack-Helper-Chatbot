@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { latestGoalsByDefinition } from "@/lib/coaching/metric-goals";
 import { countsTowardMetrics, isSessionKind } from "@/lib/coaching/session-kind";
+import { normalizeSessionType } from "@/lib/coaching/session-type";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSessionTitle } from "@/lib/openai";
 
@@ -34,6 +35,7 @@ export async function GET() {
         sessionStatus: true,
         maturityStage: true,
         sessionKind: true,
+        sessionType: true,
         // Synthesis fields — without these on the list response the
         // page state never sees the auto-generated synthesis and the
         // panel won't render in the view UI even after the background
@@ -75,7 +77,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { title, sessionDate, notes, transcript, recordingUrl, lockPrior, sessionKind } = body;
+    const { title, sessionDate, notes, transcript, recordingUrl, lockPrior, sessionKind, sessionType } = body;
 
     if (!sessionDate) {
       return NextResponse.json(
@@ -129,6 +131,9 @@ export async function POST(request: NextRequest) {
         sessionStatus: "new",
         maturityStage: maturityStage?.currentStage || null,
         sessionKind: isSessionKind(sessionKind) ? sessionKind : "standard",
+        // undefined (not sent, or unrecognised) leaves it null rather
+        // than inventing a type nothing filters on.
+        sessionType: normalizeSessionType(sessionType) ?? null,
       },
     });
 
