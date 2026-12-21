@@ -10,6 +10,7 @@ import { WHAT_NEXT_OUTPUT_CONTRACT } from "@/lib/coaching/what-next-prompt";
 import CoachingFramework from "@/components/CoachingFramework";
 import AnchorLink from "@/components/AnchorLink";
 import SessionTypePicker from "@/components/coaching/SessionTypePicker";
+import AdHocChip from "@/components/coaching/AdHocChip";
 import { sessionTypeInfo, sessionTypeLabel } from "@/lib/coaching/session-type";
 import { useConfirmModal } from "@/components/useConfirmModal";
 
@@ -361,6 +362,7 @@ function CoachingHistoryContent() {
    * the form's autosave must never include it.
    */
   const [sessionIsAdHoc, setSessionIsAdHoc] = useState(false);
+  const [savingAdHoc, setSavingAdHoc] = useState(false);
   const [saving, setSaving] = useState(false);
   const [autoSavedId, setAutoSavedId] = useState<string | null>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -1664,6 +1666,7 @@ function CoachingHistoryContent() {
                       </div>
                     </div>
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 truncate" title={selectedSession.title}>{selectedSession.title}</h2>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-2">
                     <SessionTypePicker
                       value={selectedSession.sessionType ?? null}
                       canEdit={true}
@@ -1691,6 +1694,47 @@ function CoachingHistoryContent() {
                         });
                       }}
                     />
+                    <AdHocChip
+                      adHoc={sessionIsAdHoc}
+                      canEdit={true}
+                      busy={savingAdHoc}
+                      onChange={async (next) => {
+                        const kind = next ? "ad_hoc" : "standard";
+                        const previous = sessionIsAdHoc;
+                        setSavingAdHoc(true);
+                        setSessionIsAdHoc(next);
+                        setSessions((prev) =>
+                          prev.map((x) =>
+                            x.id === selectedSession.id ? { ...x, sessionKind: kind } : x
+                          )
+                        );
+                        try {
+                          const res = await fetch(`/api/coaching-sessions/${selectedSession.id}`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ sessionKind: kind }),
+                          });
+                          if (!res.ok) throw new Error("save failed");
+                          // The server just seeded or dropped a metric
+                          // entry per active metric, so the framework's
+                          // data is stale either way. Remounting it is
+                          // the existing refresh mechanism.
+                          setFrameworkNonce((n) => n + 1);
+                        } catch {
+                          setSessionIsAdHoc(previous);
+                          setSessions((prev) =>
+                            prev.map((x) =>
+                              x.id === selectedSession.id
+                                ? { ...x, sessionKind: previous ? "ad_hoc" : "standard" }
+                                : x
+                            )
+                          );
+                        } finally {
+                          setSavingAdHoc(false);
+                        }
+                      }}
+                    />
+                    </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <ChatAboutButton
                         title={`Coaching: ${selectedSession.title}`}

@@ -37,7 +37,7 @@ export default function SessionTypePicker({
   if (!canEdit) {
     if (!current) return null;
     return (
-      <div className={`text-xs text-gray-500 dark:text-gray-400 mb-2 ${className}`}>
+      <div className={`text-xs text-gray-500 dark:text-gray-400 ${className}`}>
         <span className="mr-1">{current.icon}</span>
         {current.label}
       </div>
@@ -45,7 +45,7 @@ export default function SessionTypePicker({
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 mb-2 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       {SESSION_TYPE_KEYS.map((key) => {
         const info = SESSION_TYPES[key];
         const selected = value === key;
