@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getSlackClient } from "@/lib/slack/client";
+import { listAllChannels } from "@/lib/slack/channels";
 
 /**
  * GET /api/slack/my-channels
@@ -29,22 +29,8 @@ export async function GET() {
   }
 
   try {
-    const client = getSlackClient(workspace.botToken);
-    const result = await client.conversations.list({
-      types: "public_channel,private_channel",
-      exclude_archived: true,
-      limit: 200,
-    });
-
-    const channels = (result.channels || [])
-      .filter((ch) => ch.id && ch.name)
-      .map((ch) => ({
-        id: ch.id,
-        name: ch.name,
-        isMember: ch.is_member,
-        isPrivate: ch.is_private,
-      }))
-      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    // Follows Slack's cursor; a single page stops at 200.
+    const channels = await listAllChannels(workspace.botToken, "public_channel,private_channel");
 
     return NextResponse.json({ channels });
   } catch (error) {

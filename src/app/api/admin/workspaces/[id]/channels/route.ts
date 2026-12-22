@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/admin";
 import { prisma } from "@/lib/db";
-import { getSlackClient } from "@/lib/slack/client";
+import { listAllChannels } from "@/lib/slack/channels";
 
 /**
  * GET /api/admin/workspaces/[id]/channels
@@ -27,21 +27,8 @@ export async function GET(
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }
 
-    const client = getSlackClient(workspace.botToken);
-
-    const result = await client.conversations.list({
-      types: "public_channel",
-      exclude_archived: true,
-      limit: 200,
-    });
-
-    const channels = (result.channels || [])
-      .filter((ch) => ch.id && ch.name)
-      .map((ch) => ({
-        id: ch.id,
-        name: ch.name,
-      }))
-      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    // Follows Slack's cursor; a single page stops at 200.
+    const channels = await listAllChannels(workspace.botToken, "public_channel");
 
     return NextResponse.json({ channels });
   } catch (error) {
