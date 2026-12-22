@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { latestGoalsByDefinition } from "@/lib/coaching/metric-goals";
 import { countsTowardMetrics, isSessionKind } from "@/lib/coaching/session-kind";
 import { normalizeSessionType } from "@/lib/coaching/session-type";
+import { DEFAULT_COACHING_METRICS } from "@/lib/coaching/default-metrics";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSessionTitle } from "@/lib/openai";
 
@@ -145,15 +146,15 @@ export async function POST(request: NextRequest) {
     if (existingMetrics === 0) {
       await prisma.coachingMetricDefinition.createMany({
         // Order is the tile order on the Coaching page, so these are
-        // grouped deliberately: the customer stock and the flow into it
-        // sit together, then revenue, then the activity that feeds both.
-        data: [
-          { userId: user.id, name: "Customer Count", definition: "Number of paying customers (signed contract, active subscription, etc.)", format: "number", isDefault: true, order: 0 },
-          { userId: user.id, name: "New Customers Added", definition: "Last Two Weeks", format: "number", isDefault: true, order: 1 },
-          { userId: user.id, name: "ARR", definition: "Annual Recurring Revenue — total annualized value of recurring contracts", format: "currency", isDefault: true, order: 2 },
-          { userId: user.id, name: "First Meetings with Good Potential Fit Prospects", definition: "Per Week Per Rep", format: "number", isDefault: true, order: 3 },
-          { userId: user.id, name: "Total Meetings with Good Potential Fit Prospects", definition: "Per Week Per Rep", format: "number", isDefault: true, order: 4 },
-        ],
+        // grouped deliberately: the customer stock with the flows in
+        // and out of it, then revenue, then the pipeline that feeds
+        // them, then the activity that feeds the pipeline.
+        //
+        // Customers Lost sits next to New Customers Added on purpose —
+        // the pair is the one that tells you whether growth is real,
+        // and a tile showing only arrivals reads as better news than
+        // the business is having.
+        data: DEFAULT_COACHING_METRICS.map((m) => ({ userId: user.id, ...m })),
       });
     }
 
